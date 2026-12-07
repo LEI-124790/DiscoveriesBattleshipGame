@@ -10,7 +10,7 @@
 
   <name>Battleship</name>
   <description>A simple Battleship.</description>
-  <url>https://github.com/alopes-iul/Battleship</url>
+  <url>https://lei-124790.github.io/DiscoveriesBattleshipGame/</url>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -46,6 +46,14 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-site-plugin</artifactId>
+        <version>3.21.0</version>
+        <configuration>
+          <outputDirectory>${project.basedir}/docs</outputDirectory>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -95,9 +103,12 @@
   </build>
 
   <reporting>
+    <outputDirectory>${project.basedir}/docs</outputDirectory>
     <plugins>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-project-info-reports-plugin</artifactId>
+        <version>3.9.0</version>
       </plugin>
     </plugins>
   </reporting>
