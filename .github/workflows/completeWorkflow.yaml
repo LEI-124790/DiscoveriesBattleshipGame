@@ -1,0 +1,109 @@
+name: Complete CI/CD Workflow
+
+# Executar automaticamente em cada push para main.
+on:
+  push:
+    branches: [main]
+
+# Permissões mínimas por defeito.
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Obter o código e o histórico para a análise Sonar.
+      - name: Checkout do código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Preparar Java e reutilizar a cache Maven.
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # 2. Resolver as dependências e plugins Maven.
+      - name: Verificar dependências
+        run: mvn -B dependency:go-offline
+
+      # 3. Limpar e compilar o projeto.
+      - name: Compilar projeto
+        run: mvn clean compile
+
+      # 4. Executar os testes unitários.
+      - name: Executar testes unitários
+        run: mvn test
+
+      # 5. Analisar o código e aguardar o resultado do Quality Gate.
+      # Um Quality Gate reprovado ou um timeout faz falhar a etapa.
+      - name: Analisar código e validar Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        run: |
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.timeout=300
+
+      # 6. Gerar o JAR e construir a imagem a partir do Dockerfile.
+      # Os testes já foram executados anteriormente.
+      - name: Empacotar aplicação
+        run: mvn -B package -DskipTests
+
+      - name: Construir imagem Docker
+        run: docker build -t app:${{ github.sha }} .
+
+      # 7. Autenticar no Docker Hub com um token de acesso.
+      - name: Autenticar no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Publicar uma versão identificada pelo commit e a etiqueta latest.
+      - name: Publicar imagem no Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_REPOSITORY: ${{ vars.DOCKERHUB_REPOSITORY }}
+        run: |
+          IMAGE="$DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY"
+          docker tag "app:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
+          docker tag "app:$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+
+      # 8. Gerar a documentação HTML da API com Javadoc.
+      - name: Gerar documentação
+        run: mvn -B javadoc:javadoc -DreportOutputDirectory=target/site
+
+      # Preparar o artefacto estático a publicar no GitHub Pages.
+      - name: Carregar documentação
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/site/apidocs
+
+  deploy-documentation:
+    # Só executar se todas as etapas do job anterior tiverem sucesso.
+    needs: build-and-publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Publicar a documentação no GitHub Pages.
+      - name: Atualizar GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
