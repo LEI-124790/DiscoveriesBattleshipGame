@@ -69,9 +69,8 @@ jobs:
       - name: Publicar imagem no Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_REPOSITORY: ${{ vars.DOCKERHUB_REPOSITORY }}
         run: |
-          IMAGE="$DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY"
+          IMAGE="$DOCKERHUB_USERNAME/battleship-game"
           docker tag "app:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
           docker tag "app:$GITHUB_SHA" "$IMAGE:latest"
           docker push "$IMAGE:$GITHUB_SHA"
