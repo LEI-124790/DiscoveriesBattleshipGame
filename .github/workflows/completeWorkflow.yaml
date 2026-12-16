@@ -78,13 +78,13 @@ jobs:
 
       # 8. Gerar a documentação HTML da API com Javadoc.
       - name: Gerar documentação
-        run: mvn -B javadoc:javadoc -DreportOutputDirectory=target/site
+        run: mvn -B javadoc:javadoc
 
       # Preparar o artefacto estático a publicar no GitHub Pages.
       - name: Carregar documentação
         uses: actions/upload-pages-artifact@v3
         with:
-          path: target/site/apidocs
+          path: target/reports/apidocs
 
   deploy-documentation:
     # Só executar se todas as etapas do job anterior tiverem sucesso.
