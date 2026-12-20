@@ -1,6 +1,5 @@
 package iscteiul.ista;
 
-import iscteiul.ista.battleship.Fleet;
 import iscteiul.ista.battleship.Tasks;
 
 /**
@@ -16,8 +15,8 @@ public class App
         System.out.printf("\n***  Battleship Game ***\n");
 
         // Tasks.taskA();
-        Tasks.taskB();
+        // Tasks.taskB();
         //	Tasks.taskC();
-        //	Tasks.taskD();
+        Tasks.taskD();
     }
 }
